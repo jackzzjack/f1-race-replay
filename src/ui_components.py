@@ -839,6 +839,53 @@ class DriverInfoComponent(BaseComponent):
             self._draw_info_box(window, code, driver_pos, center_y, box_width, box_height)
             current_top -= (box_height + gap)
 
+    def _draw_dashboard_gauge(self, center_x: float, center_y: float, driver_pos: dict):
+        """Draws a circular dashboard gauge for RPM, Speed, and Gear."""
+        rpm = driver_pos.get('rpm', 0)
+        speed = driver_pos.get('speed', 0)
+        gear = driver_pos.get('gear', '-')
+
+        # Gauge settings
+        max_rpm = 13000
+        gauge_radius = 35
+        start_angle = 225  # 0 RPM (South-West)
+        end_angle = -45    # Max RPM (South-East)
+        total_angle = start_angle - end_angle # 270 degrees
+
+        # Calculate angle for current RPM
+        rpm_clamped = max(0, min(rpm, max_rpm))
+        rpm_ratio = rpm_clamped / max_rpm
+        current_angle = start_angle - (rpm_ratio * total_angle)
+
+        # Draw gauge background (arc from -45 to 225)
+        arcade.draw_arc_outline(center_x, center_y, gauge_radius * 2, gauge_radius * 2,
+                                arcade.color.DARK_GRAY, end_angle, start_angle, border_width=6)
+
+        # Draw active RPM arc (from current_angle to start_angle counter-clockwise)
+        # Colors based on RPM
+        if rpm_ratio > 0.01:
+            color = arcade.color.GREEN
+            if rpm > 11000: color = arcade.color.RED
+            elif rpm > 9000: color = arcade.color.YELLOW
+
+            # Since arcade draws counter-clockwise from start to end,
+            # and we want to fill from start_angle(225) clockwise to current_angle,
+            # we draw from current_angle to start_angle.
+            # Example: current=90. Draw 90->225.
+            arcade.draw_arc_outline(center_x, center_y, gauge_radius * 2, gauge_radius * 2,
+                                   color, current_angle, start_angle, border_width=6)
+
+        # Draw Gear in center
+        gear_str = str(gear)
+        arcade.Text(gear_str, center_x, center_y + 5, arcade.color.WHITE, 20,
+                   bold=True, anchor_x="center", anchor_y="center").draw()
+
+        # Draw Speed below center
+        arcade.Text(f"{speed:.0f}", center_x, center_y - 15, arcade.color.LIGHT_GRAY, 10,
+                   anchor_x="center", anchor_y="center").draw()
+        arcade.Text("km/h", center_x, center_y - 23, arcade.color.GRAY, 8,
+                   anchor_x="center", anchor_y="center").draw()
+
     def _draw_info_box(self, window, code, driver_pos, center_y, box_width, box_height):
         center_x = self.left + box_width / 2
         top, bottom = center_y + box_height / 2, center_y - box_height / 2
@@ -859,13 +906,13 @@ class DriverInfoComponent(BaseComponent):
         cursor_y, row_gap = top - header_height - 25, 25
         left_text_x = left + 15
 
-        # Telemetry Text
-        speed = driver_pos.get('speed', 0)
-        arcade.Text(f"Speed: {speed:.0f} km/h", left + 15, cursor_y, arcade.color.WHITE, 12, anchor_y="center").draw()
-        cursor_y -= row_gap
-        arcade.Text(f"Gear: {driver_pos.get('gear', '-')}", left + 15, cursor_y, arcade.color.WHITE, 12,
-                    anchor_y="center").draw()
-        cursor_y -= row_gap
+        # Dashboard Gauge (Speed/RPM/Gear)
+        gauge_height = 60
+        gauge_center_y = cursor_y - (gauge_height / 4)
+        gauge_center_x = left + 60  # Positioned to not overlap with throttle/brake bars
+        self._draw_dashboard_gauge(gauge_center_x, gauge_center_y, driver_pos)
+
+        cursor_y -= gauge_height
 
         drs_val = driver_pos.get('drs', 0)
         drs_str, drs_color = ("DRS: ON", arcade.color.GREEN) if drs_val in [10, 12, 14] else \
