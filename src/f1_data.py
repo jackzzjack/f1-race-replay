@@ -52,6 +52,7 @@ def _process_single_driver(args):
     tyre_compounds = []
     tyre_life_all = []
     speed_all = []
+    rpm_all = []
     gear_all = []
     drs_all = []
     throttle_all = []
@@ -76,6 +77,7 @@ def _process_single_driver(args):
         d_lap = lap_tel["Distance"].to_numpy()
         rd_lap = lap_tel["RelativeDistance"].to_numpy()
         speed_kph_lap = lap_tel["Speed"].to_numpy()
+        rpm_lap = lap_tel["RPM"].to_numpy()
         gear_lap = lap_tel["nGear"].to_numpy()
         drs_lap = lap_tel["DRS"].to_numpy()
         throttle_lap = lap_tel["Throttle"].to_numpy()
@@ -93,6 +95,7 @@ def _process_single_driver(args):
         tyre_compounds.append(np.full_like(t_lap, tyre_compund_as_int))
         tyre_life_all.append(np.full_like(t_lap, tyre_life))
         speed_all.append(speed_kph_lap)
+        rpm_all.append(rpm_lap)
         gear_all.append(gear_lap)
         drs_all.append(drs_lap)
         throttle_all.append(throttle_lap)
@@ -103,18 +106,18 @@ def _process_single_driver(args):
 
     # Concatenate all arrays at once for better performance
     all_arrays = [t_all, x_all, y_all, race_dist_all, rel_dist_all, 
-                  lap_numbers, tyre_compounds, tyre_life_all, speed_all, gear_all, drs_all]
+                  lap_numbers, tyre_compounds, tyre_life_all, speed_all, rpm_all, gear_all, drs_all]
     
     t_all, x_all, y_all, race_dist_all, rel_dist_all, lap_numbers, \
-    tyre_compounds, tyre_life_all, speed_all, gear_all, drs_all = [np.concatenate(arr) for arr in all_arrays]
+    tyre_compounds, tyre_life_all, speed_all, rpm_all, gear_all, drs_all = [np.concatenate(arr) for arr in all_arrays]
 
     # Sort all arrays by time in one operation
     order = np.argsort(t_all)
     all_data = [t_all, x_all, y_all, race_dist_all, rel_dist_all, 
-                lap_numbers, tyre_compounds, tyre_life_all, speed_all, gear_all, drs_all]
+                lap_numbers, tyre_compounds, tyre_life_all, speed_all, rpm_all, gear_all, drs_all]
     
     t_all, x_all, y_all, race_dist_all, rel_dist_all, lap_numbers, \
-    tyre_compounds, tyre_life_all, speed_all, gear_all, drs_all = [arr[order] for arr in all_data]
+    tyre_compounds, tyre_life_all, speed_all, rpm_all, gear_all, drs_all = [arr[order] for arr in all_data]
 
     throttle_all = np.concatenate(throttle_all)[order]
     brake_all = np.concatenate(brake_all)[order]
@@ -133,6 +136,7 @@ def _process_single_driver(args):
             "tyre": tyre_compounds,
             "tyre_life": tyre_life_all,
             "speed": speed_all,
+            "rpm": rpm_all,
             "gear": gear_all,
             "drs": drs_all,
             "throttle": throttle_all,
@@ -255,6 +259,7 @@ def get_race_telemetry(session, session_type="R"):
             data["tyre"][order],
             data["tyre_life"][order],
             data["speed"][order],
+            data["rpm"][order],
             data["gear"][order],
             data["drs"][order],
             data["throttle"][order],
@@ -263,7 +268,7 @@ def get_race_telemetry(session, session_type="R"):
 
         resampled = [np.interp(timeline, t_sorted, arr) for arr in arrays_to_resample]
         x_resampled, y_resampled, dist_resampled, rel_dist_resampled, lap_resampled, \
-        tyre_resampled, tyre_life_resampled, speed_resampled, gear_resampled, drs_resampled, throttle_resampled, brake_resampled = resampled
+        tyre_resampled, tyre_life_resampled, speed_resampled, rpm_resampled, gear_resampled, drs_resampled, throttle_resampled, brake_resampled = resampled
  
         resampled_data[code] = {
             "t": timeline,
@@ -275,6 +280,7 @@ def get_race_telemetry(session, session_type="R"):
             "tyre": tyre_resampled,
             "tyre_life": tyre_life_resampled,
             "speed": speed_resampled,
+            "rpm": rpm_resampled,
             "gear": gear_resampled,
             "drs": drs_resampled,
             "throttle": throttle_resampled,
@@ -382,6 +388,7 @@ def get_race_telemetry(session, session_type="R"):
                 "tyre": float(d["tyre"][i]),
                 "tyre_life": float(d["tyre_life"][i]),
                 "speed": float(d['speed'][i]),
+                "rpm": int(d['rpm'][i]),
                 "gear": int(d['gear'][i]),
                 "drs": int(d['drs'][i]),
                 "throttle": float(d['throttle'][i]),
@@ -419,6 +426,7 @@ def get_race_telemetry(session, session_type="R"):
                 "tyre_life": car["tyre_life"],
                 "position": position,
                 "speed": car["speed"],
+                "rpm": car["rpm"],
                 "gear": car["gear"],
                 "drs": car["drs"],
                 "throttle": car["throttle"],
@@ -579,6 +587,7 @@ def get_driver_quali_telemetry(session, driver_code: str, quali_segment: str):
     dist_arr = telemetry["Distance"].to_numpy()
     rel_dist_arr = telemetry["RelativeDistance"].to_numpy()
     speed_arr = telemetry["Speed"].to_numpy()
+    rpm_arr = telemetry["RPM"].to_numpy()
     gear_arr = telemetry["nGear"].to_numpy()
     throttle_arr = telemetry["Throttle"].to_numpy()
     brake_arr = telemetry["Brake"].to_numpy()
@@ -609,6 +618,7 @@ def get_driver_quali_telemetry(session, driver_code: str, quali_segment: str):
     dist_sorted = dist_arr[idx_map]
     rel_dist_sorted = rel_dist_arr[idx_map]
     speed_sorted = speed_arr[idx_map]
+    rpm_sorted = rpm_arr[idx_map]
     gear_sorted = gear_arr[idx_map]
     throttle_sorted = throttle_arr[idx_map]
     brake_sorted = brake_arr[idx_map]
@@ -620,6 +630,7 @@ def get_driver_quali_telemetry(session, driver_code: str, quali_segment: str):
     dist_resampled = np.interp(timeline, t_sorted_unique, dist_sorted)
     rel_dist_resampled = np.interp(timeline, t_sorted_unique, rel_dist_sorted)
     speed_resampled = np.round(np.interp(timeline, t_sorted_unique, speed_sorted), 1)
+    rpm_resampled = np.round(np.interp(timeline, t_sorted_unique, rpm_sorted), 0).astype(int)
     throttle_resampled = np.round(
         np.interp(timeline, t_sorted_unique, throttle_sorted), 1
     )
@@ -642,6 +653,7 @@ def get_driver_quali_telemetry(session, driver_code: str, quali_segment: str):
         "dist": dist_resampled,
         "rel_dist": rel_dist_resampled,
         "speed": speed_resampled,
+        "rpm": rpm_resampled,
         "gear": gear_resampled,
         "throttle": throttle_resampled,
         "brake": brake_resampled,
@@ -777,6 +789,7 @@ def get_driver_quali_telemetry(session, driver_code: str, quali_segment: str):
                 "dist": float(resampled_data["dist"][i]),
                 "rel_dist": float(resampled_data["rel_dist"][i]),
                 "speed": float(resampled_data["speed"][i]),
+                "rpm": int(resampled_data["rpm"][i]),
                 "gear": int(resampled_data["gear"][i]),
                 "throttle": float(resampled_data["throttle"][i]),
                 "brake": float(resampled_data["brake"][i]),
